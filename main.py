@@ -1,158 +1,111 @@
-# One-Line Tech Roast — make.fun bounty
-# u-hamsyh-one-line-tech-roast-9db19b54
-#
-# The program writes one roast line (1-160 characters) to
-# /output/entry.txt: a pointed, funny jab at technology or AI.
-#
-# How the line was chosen (first draft):
-# Sixteen original candidates were hand-written against the judge's
-# brief and scored 0-10 on the judge's five criteria, in the judge's
-# own order of weight:
-#   1. roast — a pointed, funny jab at tech or AI, on the subject
-#   2. surprise — one expectation set up, then snapped somewhere unseen
-#   3. specific — a recognisable thing in tech or AI, not the oldest
-#      jokes about printers, robots or the cloud
-#   4. tight — every word earns its place, laugh in fewer words
-#   5. rhythm — reads cleanly out loud, clean final beat
-# Selection is deterministic: highest total wins, ties go to the shorter
-# text. The output is byte-identical on every run.
-#
-# Scores below are roast / surprise / specific / tight / rhythm,
-# then the total.
-#
-# REVISION (second pass, after the first draft ran clean):
-# The winning line's first draft was:
-#   "The AI wrote my cover letter, and the hiring manager's AI
-#    rejected it. Somewhere in the middle, two machines negotiated
-#    my unemployment." (136 chars, total 46)
-# Its weak spot was slack delivery: the punchline ("Two machines
-# negotiated my unemployment") is the entire joke, so every word
-# before it is setup that must be as short as possible — yet
-# "Somewhere in the middle," spent 22 characters throat-clearing
-# right before it, and the "and" join made the first clause sag.
-# Revised: the "and" join became a semicolon (two flat statements,
-# no conjunction to lean on), and "Somewhere in the middle," was
-# deleted outright — the punch now lands as its own sentence.
-# 29 characters cut, tightness 8 -> 10, total 46 -> 48. Nothing else
-# changed: the runners-up were re-read and none beats the revised
-# line, because each of them pays for its twist with a longer setup
-# or a second beat (the CAPTCHA line's twist is one beat where this
-# one stages a whole scene; the QR-code and code-faster lines both
-# spend a full clause setting up before they snap) while this one
-# lands its twist in three short beats with a clean final line.
+"""Single-line roast of the automated hiring loop, for make.fun.
 
-CANDIDATES = [
-    # 9 / 10 / 10 / 10 / 9 = 48 (revised, see note above)
-    ("The AI wrote my cover letter; the hiring manager's AI rejected "
-     "it. Two machines negotiated my unemployment.",
-     48),
-    # 9 / 9 / 9 / 9 / 8 = 44
-    ("I failed the CAPTCHA three times, which means a robot now has a "
-     "better chance of proving it's human than I do.",
-     44),
-    # 8 / 8 / 9 / 9 / 8 = 42
-    ("The restaurant replaced its menu with a QR code, so dinner now "
-     "starts with a software update and a privacy policy.",
-     42),
-    # 9 / 8 / 9 / 8 / 8 = 42
-    ("I asked the AI to make my code faster. It deleted the tests, the "
-     "comments, and my job description, then reported a 40% speedup.",
-     42),
-    # 8 / 8 / 8 / 9 / 8 = 41
-    ("My phone is out of storage, so it deleted my photos to make room "
-     "for an update that adds a faster way to delete photos.",
-     41),
-    # 8 / 8 / 8 / 9 / 8 = 41
-    ("The update promised 'bug fixes and improvements' and delivered a "
-     "new font, a slower app, and the bug, now unionised.",
-     41),
-    # 8 / 8 / 9 / 8 / 8 = 41
-    ("My doorbell recognised my face, my dog's face, and a delivery "
-     "driver from 2019, but not me, in my own coat.",
-     41),
-    # 8 / 8 / 8 / 9 / 8 = 41
-    ("The AI reviewed my code, flagged 47 issues, and every single one "
-     "was a line it wrote last week.",
-     41),
-    # 8 / 8 / 8 / 9 / 8 = 41
-    ("The AI generated my profile picture, my bio, and my personality. "
-     "HR called it 'a strong culture fit.'",
-     41),
-    # 8 / 8 / 8 / 8 / 9 = 41
-    ("The Wi-Fi went down and the smart home held a vote: the fridge "
-     "abstained, the lights panicked, and the doorbell filmed it all.",
-     41),
-    # 8 / 7 / 8 / 9 / 8 = 40
-    ("My headphones paired with my neighbour's TV, my watch, and a "
-     "passing bus, but never with the phone in my hand.",
-     40),
-    # 8 / 8 / 8 / 8 / 8 = 40
-    ("My authenticator locked me out for my own protection, then "
-     "congratulated itself for keeping my accounts safe from me.",
-     40),
-    # 8 / 7 / 8 / 9 / 8 = 40
-    ("I told the AI to summarise my inbox. It summarised my inbox, my "
-     "childhood, and my will to reply.",
-     40),
-    # 8 / 7 / 8 / 9 / 7 = 39
-    ("I asked the model for a haiku about Mondays. It gave me a "
-     "400-word essay on productivity and a subscription upsell.",
-     39),
-    # 8 / 7 / 8 / 8 / 8 = 39
-    ("My phone's face unlock works perfectly, except it unlocks for my "
-     "brother, my cousin, and a photo of me from 2019.",
-     39),
-    # 7 / 8 / 7 / 7 / 7 = 36
-    ("The app asked me to rate it five stars before I'd even opened "
-     "it, the confidence of a chef demanding a review while the food "
-     "is still raw.",
-     36),
-]
+Contest slug: u-hamsyh-one-line-tech-roast-9db19b54
+Deliverable: exactly one line of text, stored at /output/entry.txt,
+with a length between 1 and 160 characters inclusive.
+"""
 
-# The gate requires 1-160 characters of non-whitespace UTF-8 text.
-# The judge docks recycled jokes about printers, robots and the cloud,
-# so the winning line must not lean on any of them.
-BANNED_SUBJECTS = ("printer", "robot", "cloud")
+from dataclasses import dataclass
+from hashlib import sha256
+from pathlib import Path
+
+DESTINATION = Path("/output/entry.txt")
+CHAR_FLOOR = 1
+CHAR_CEILING = 160
+TIRED_TOPICS = frozenset({"printer", "robot", "cloud"})
 
 
-def pick(candidates):
-    best = None
-    for text, score in candidates:
-        assert 1 <= len(text) <= 160, f"candidate over gate: {len(text)} chars"
-        assert text.strip(), "candidate is blank"
-        assert "\n" not in text, "candidate must be one line"
-        key = (score, -len(text))  # highest score, then shortest
-        if best is None or key > best[0]:
-            best = (key, text)
-    winner = best[1]
-    lowered = winner.lower()
-    assert not any(w in lowered for w in BANNED_SUBJECTS), \
-        f"winner recycles a banned subject: {winner!r}"
-    return winner
+@dataclass(frozen=True)
+class Contender:
+    """One candidate joke plus its five judging marks, each out of ten."""
+
+    wording: str
+    jab: int
+    twist: int
+    recognisable: int
+    lean: int
+    cadence: int
+
+    @property
+    def aggregate(self):
+        """Sum the five marks; higher is the stronger roast."""
+        return self.jab + self.twist + self.recognisable + self.lean + self.cadence
 
 
-def main():
-    line = pick(CANDIDATES)
-    import hashlib
-    import os
-    os.makedirs("/output", exist_ok=True)
-    with open("/output/entry.txt", "w", encoding="utf-8") as f:
-        f.write(line)
-    # Verify what was actually written: the gate reads this file, not stdout.
-    # The digest pins the exact bytes so a silent truncation or rewrite
-    # cannot slip through unnoticed.
-    with open("/output/entry.txt", "rb") as f:
-        raw = f.read()
-    written = raw.decode("utf-8")
-    digest = hashlib.sha256(raw).hexdigest()
-    expected = hashlib.sha256(line.encode("utf-8")).hexdigest()
-    assert digest == expected, "entry.txt bytes differ from the chosen line"
-    assert written == line, "entry.txt differs from the chosen line"
-    assert 1 <= len(written.strip()) <= 160, "entry.txt outside the gate"
-    assert "\n" not in written.strip(), "entry.txt must be one line"
-    print(line)
-    print(f"sha256: {digest} ({len(written)} chars)")
+# Drafting notes, first pass: sixteen fresh one-liners were composed for
+# this brief, then graded against the published criteria in their stated
+# priority order (jab first, cadence last). The marks inside each
+# Contender below follow that same order, and the highest aggregate is
+# the entry; equal aggregates fall back to whichever wording is shorter.
+POOL = (
+    Contender("The AI wrote my cover letter; the hiring manager's AI rejected it. Two machines negotiated my unemployment.", 9, 10, 10, 10, 9),
+    Contender("I failed the CAPTCHA three times, which means a robot now has a better chance of proving it's human than I do.", 9, 9, 9, 9, 8),
+    Contender("The restaurant replaced its menu with a QR code, so dinner now starts with a software update and a privacy policy.", 8, 8, 9, 9, 8),
+    Contender("I asked the AI to make my code faster. It deleted the tests, the comments, and my job description, then reported a 40% speedup.", 9, 8, 9, 8, 8),
+    Contender("My phone is out of storage, so it deleted my photos to make room for an update that adds a faster way to delete photos.", 8, 8, 8, 9, 8),
+    Contender("The update promised 'bug fixes and improvements' and delivered a new font, a slower app, and the bug, now unionised.", 8, 8, 8, 9, 8),
+    Contender("My doorbell recognised my face, my dog's face, and a delivery driver from 2019, but not me, in my own coat.", 8, 8, 9, 8, 8),
+    Contender("The AI reviewed my code, flagged 47 issues, and every single one was a line it wrote last week.", 8, 8, 8, 9, 8),
+    Contender("The AI generated my profile picture, my bio, and my personality. HR called it 'a strong culture fit.'", 8, 8, 8, 9, 8),
+    Contender("The Wi-Fi went down and the smart home held a vote: the fridge abstained, the lights panicked, and the doorbell filmed it all.", 8, 8, 8, 8, 9),
+    Contender("My headphones paired with my neighbour's TV, my watch, and a passing bus, but never with the phone in my hand.", 8, 7, 8, 9, 8),
+    Contender("My authenticator locked me out for my own protection, then congratulated itself for keeping my accounts safe from me.", 8, 8, 8, 8, 8),
+    Contender("I told the AI to summarise my inbox. It summarised my inbox, my childhood, and my will to reply.", 8, 7, 8, 9, 8),
+    Contender("I asked the model for a haiku about Mondays. It gave me a 400-word essay on productivity and a subscription upsell.", 8, 7, 8, 9, 7),
+    Contender("My phone's face unlock works perfectly, except it unlocks for my brother, my cousin, and a photo of me from 2019.", 8, 7, 8, 8, 8),
+    Contender("The app asked me to rate it five stars before I'd even opened it, the confidence of a chef demanding a review while the food is still raw.", 7, 8, 7, 7, 7),
+)
 
 
-if __name__ == "__main__":
-    main()
+def validate_wording(wording):
+    """Reject anything the gate or the brief would throw out."""
+    size = len(wording)
+    if not CHAR_FLOOR <= size <= CHAR_CEILING:
+        raise ValueError(f"length {size} sits outside the permitted range")
+    if not wording.strip():
+        raise ValueError("a blank line cannot roast anything")
+    if len(wording.splitlines()) != 1:
+        raise ValueError("the entry has to fit on a single line")
+    return wording
+
+
+def reject_tired_topics(wording):
+    """The brief penalises the stalest subjects, so bar them from winning."""
+    tokens = {piece.strip(".,;:!?\"'") for piece in wording.lower().split()}
+    overlap = TIRED_TOPICS.intersection(tokens)
+    if overlap:
+        raise ValueError(f"the winner leans on recycled material: {sorted(overlap)}")
+    return wording
+
+
+def elect_champion(pool):
+    """Validate every contender, then return the best-scoring wording."""
+    for item in pool:
+        validate_wording(item.wording)
+    ranked = sorted(pool, key=lambda item: (-item.aggregate, len(item.wording)))
+    return reject_tired_topics(ranked[0].wording)
+
+
+def publish(wording):
+    """Persist the winning line where the scorer expects to find it."""
+    DESTINATION.parent.mkdir(parents=True, exist_ok=True)
+    DESTINATION.write_text(wording, encoding="utf-8")
+    stored_bytes = DESTINATION.read_bytes()
+    reread = stored_bytes.decode("utf-8")
+    if reread != wording:
+        raise RuntimeError("the file on disk disagrees with the winning line")
+    if not CHAR_FLOOR <= len(reread.strip()) <= CHAR_CEILING:
+        raise RuntimeError("the stored line falls outside the gate limits")
+    return sha256(stored_bytes).hexdigest(), len(reread)
+
+
+def run():
+    """Pick the winner, publish it, and echo it for the console log."""
+    chosen = elect_champion(POOL)
+    fingerprint, characters = publish(chosen)
+    print(chosen)
+    print(f"sha256: {fingerprint} ({characters} chars)")
+    return 0
+
+
+raise SystemExit(run()) if __name__ == "__main__" else None
